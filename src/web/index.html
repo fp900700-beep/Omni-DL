@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Omni-DL · 极简全协议下载器</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel-2: #172033;
+    --border: rgba(148, 163, 184, 0.14);
+    --text: #e8eef8;
+    --muted: #8b9bb4;
+    --accent: #38bdf8;
+    --accent-2: #6366f1;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.10), transparent 38%),
+                radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.10), transparent 40%),
+                var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+  aside {
+    width: 240px;
+    background: rgba(18, 24, 38, 0.88);
+    border-right: 1px solid var(--border);
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px;
+  }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px;
+    box-shadow: 0 8px 20px rgba(56, 189, 248, 0.25);
+  }
+  .brand h1 { font-size: 16px; letter-spacing: 0.4px; }
+  .brand p { font-size: 11px; color: var(--muted); }
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav button {
+    all: unset; cursor: pointer;
+    padding: 10px 12px; border-radius: 9px;
+    font-size: 13px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+    transition: all 0.15s ease;
+  }
+  .nav button:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+  .nav button.active { background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,0.08); color: var(--muted); }
+  .cap-box {
+    margin-top: auto;
+    background: rgba(11, 15, 23, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 11px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cap-title { color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+  .cap-row { display: flex; justify-content: space-between; }
+  .dot-ok { color: var(--ok); }
+  .dot-off { color: var(--muted); opacity: 0.6; }
+
+  main {
+    flex: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; min-width: 0;
+  }
+  .topbar {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  }
+  .add-bar {
+    flex: 1; display: flex; gap: 10px; min-width: 320px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 10px;
+  }
+  .add-bar input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 13.5px; padding: 4px 6px;
+  }
+  .btn {
+    border: none; cursor: pointer; border-radius: 8px;
+    padding: 9px 14px; font-size: 13px; font-weight: 600;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+  }
+  .btn-ghost {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+  }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
+  }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .stat-label { font-size: 11.5px; color: var(--muted); }
+  .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .spark { width: 100%; height: 28px; margin-top: 4px; }
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+  .task {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .task-head { display: flex; align-items: center; gap: 10px; }
+  .proto-tag {
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.14); color: var(--accent); letter-spacing: 0.4px;
+  }
+  .task-name { font-size: 14px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-status { font-size: 12px; font-weight: 600; }
+  .st-running { color: var(--accent); }
+  .st-completed { color: var(--ok); }
+  .st-paused { color: var(--warn); }
+  .st-failed, .st-canceled { color: var(--err); }
+  .bar-bg { height: 6px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.25s ease;
+  }
+  .bar-fill.done { background: var(--ok); }
+  .bar-fill.err { background: var(--err); }
+  .task-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--muted); gap: 10px; flex-wrap: wrap;
+  }
+  .actions { display: flex; gap: 6px; }
+  .empty {
+    text-align: center; padding: 56px 20px; color: var(--muted);
+    background: var(--panel); border: 1px dashed var(--border); border-radius: 14px;
+    font-size: 13.5px; line-height: 1.8;
+  }
+  dialog {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; width: min(520px, 92vw);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+  dialog h2 { font-size: 16px; margin-bottom: 12px; }
+  dialog label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  dialog input, dialog textarea {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+    font-size: 13px; font-family: inherit;
+  }
+  .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 14px; border-radius: 9px; font-size: 12.5px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 760px) {
+    body { flex-direction: column; }
+    aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <div class="brand-logo">OD</div>
+    <div>
+      <h1>Omni-DL</h1>
+      <p>零依赖全协议下载引擎</p>
+    </div>
+  </div>
+  <nav class="nav" id="filterNav">
+    <button class="active" data-filter="all">全部任务 <span class="badge" id="cnt-all">0</span></button>
+    <button data-filter="running">下载中 <span class="badge" id="cnt-running">0</span></button>
+    <button data-filter="paused">已暂停 <span class="badge" id="cnt-paused">0</span></button>
+    <button data-filter="completed">已完成 <span class="badge" id="cnt-completed">0</span></button>
+    <button data-filter="failed">异常 / 取消 <span class="badge" id="cnt-failed">0</span></button>
+  </nav>
+  <div class="cap-box" id="capBox">
+    <div class="cap-title">协议引擎状态</div>
+    <div class="cap-row"><span>HTTP / FTP / Metalink / HLS</span><span class="dot-ok">● 内置</span></div>
+    <div class="cap-row"><span>Torrent / Magnet 解析</span><span class="dot-ok">● 内置</span></div>
+    <div class="cap-row"><span>HTTPS / FTPS (curl)</span><span id="cap-curl" class="dot-off">…</span></div>
+    <div class="cap-row"><span>SFTP (OpenSSH)</span><span id="cap-sftp" class="dot-off">…</span></div>
+    <div class="cap-row"><span>BT/DHT 群集 (aria2c)</span><span id="cap-aria2c" class="dot-off">…</span></div>
+    <div class="cap-row"><span>MP4 封装 (ffmpeg)</span><span id="cap-ffmpeg" class="dot-off">…</span></div>
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div class="add-bar">
+      <input id="urlInput" placeholder="粘贴 HTTP / HTTPS / FTP / FTPS / SFTP / M3U8 / Magnet 或本地 .torrent / .metalink 路径…" />
+      <button class="btn btn-primary" id="addBtn">开始下载</button>
+    </div>
+    <button class="btn btn-ghost" id="batchBtn">批量导入</button>
+    <button class="btn btn-ghost" id="settingsBtn">设置</button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">当前总速率</div>
+      <div class="stat-val" id="totalSpeed">0 B/s</div>
+      <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none"><polyline id="sparkLine" fill="none" stroke="#38bdf8" stroke-width="2" points="0,26 120,26"/></svg>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">默认并发线程</div>
+      <div class="stat-val" id="statConns">8</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">全局限速</div>
+      <div class="stat-val" id="statLimit">不限速</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">保存目录</div>
+      <div class="stat-val" id="statDir" style="font-size:12.5px;font-weight:500;word-break:break-all;">—</div>
+    </div>
+  </div>
+
+  <div class="task-list" id="taskList"></div>
+</main>
+
+<dialog id="batchDialog">
+  <h2>批量导入任务（每行一个地址）</h2>
+  <textarea id="batchText" rows="8" placeholder="http://example.com/file1.zip&#10;ftp://example.com/archive.tar.gz&#10;https://example.com/stream.m3u8"></textarea>
+  <div class="dialog-foot">
+    <button class="btn btn-ghost" onclick="batchDialog.close()">取消</button>
+    <button class="btn btn-primary" id="batchSubmit">批量添加</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDialog">
+  <h2>引擎设置</h2>
+  <label>默认下载目录</label>
+  <input id="setDir" />
+  <label>默认分片线程数（1–32）</label>
+  <input id="setConns" type="number" min="1" max="32" />
+  <label>全局限速（KB/s，0 为不限速）</label>
+  <input id="setRateKb" type="number" min="0" />
+  <div class="dialog-foot">
+    <button class="btn btn-ghost" onclick="settingsDialog.close()">关闭</button>
+    <button class="btn btn-primary" id="settingsSave">保存设置</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentFilter = 'all';
+  let speedHistory = Array(24).fill(0);
+  let lastSettings = {};
+
+  const $ = id => document.getElementById(id);
+  const fmtBytes = b => {
+    if (!b || b < 0) return '0 B';
+    const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0, v = b;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return i === 0 ? `${Math.round(v)} B` : `${v.toFixed(2)} ${u[i]}`;
+  };
+  const statusText = s => ({
+    queued: '排队中', running: '下载中', paused: '已暂停',
+    completed: '已完成', failed: '失败', canceled: '已取消'
+  }[s] || s);
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function api(path, body) {
+    const res = await fetch(path, body ? {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    } : undefined);
+    return res.json();
+  }
+
+  async function refreshStatus() {
+    const st = await api('/api/status');
+    lastSettings = st;
+    $('statConns').textContent = st.connections;
+    $('statLimit').textContent = st.max_rate_bps > 0 ? `${Math.round(st.max_rate_bps / 1024)} KB/s` : '不限速';
+    $('statDir').textContent = st.out_dir;
+    const c = st.capabilities || {};
+    for (const k of ['curl', 'sftp', 'aria2c', 'ffmpeg']) {
+      const el = $('cap-' + k);
+      if (el) {
+        el.textContent = c[k] ? '● 就绪' : '○ 未安装';
+        el.className = c[k] ? 'dot-ok' : 'dot-off';
+      }
+    }
+  }
+
+  async function refreshTasks() {
+    const data = await api('/api/tasks');
+    const tasks = data.tasks || [];
+    const cnt = { all: tasks.length, running: 0, paused: 0, completed: 0, failed: 0 };
+    let totalBps = 0;
+    for (const t of tasks) {
+      if (t.status === 'running') { cnt.running++; totalBps += t.speed_bps || 0; }
+      else if (t.status === 'paused') cnt.paused++;
+      else if (t.status === 'completed') cnt.completed++;
+      else cnt.failed++;
+    }
+    for (const k of Object.keys(cnt)) $('cnt-' + k).textContent = cnt[k];
+
+    $('totalSpeed').textContent = `${fmtBytes(totalBps)}/s`;
+    speedHistory.push(totalBps);
+    speedHistory.shift();
+    const maxS = Math.max(1024, ...speedHistory);
+    const pts = speedHistory.map((v, i) => `${(i / (speedHistory.length - 1)) * 120},${26 - (v / maxS) * 22}`).join(' ');
+    $('sparkLine').setAttribute('points', pts);
+
+    const visible = tasks.filter(t => {
+      if (currentFilter === 'all') return true;
+      if (currentFilter === 'failed') return t.status === 'failed' || t.status === 'canceled';
+      return t.status === currentFilter;
+    });
+
+    const box = $('taskList');
+    if (!visible.length) {
+      box.innerHTML = `<div class="empty">当前没有符合条件的任务<br/>在上方粘贴链接即可开始多线程下载，支持 <b>HTTP / HTTPS / FTP / FTPS / SFTP / M3U8 / Metalink / BT / Magnet</b></div>`;
+      return;
+    }
+
+    box.innerHTML = visible.map(t => {
+      const pct = t.total > 0 ? Math.min(100, (t.downloaded / t.total) * 100) : (t.status === 'completed' ? 100 : 0);
+      const isHlsSeg = t.protocol === 'HLS' && t.status === 'running' && t.total > 0 && t.total < 10000;
+      const progText = isHlsSeg ? `分片 ${t.downloaded}/${t.total}` : (t.total > 0 ? `${fmtBytes(t.downloaded)} / ${fmtBytes(t.total)} (${pct.toFixed(1)}%)` : fmtBytes(t.downloaded));
+      const fillCls = t.status === 'completed' ? 'bar-fill done' : (t.status === 'failed' || t.status === 'canceled' ? 'bar-fill err' : 'bar-fill');
+      return `<div class="task">
+        <div class="task-head">
+          <span class="proto-tag">${esc(t.protocol)}</span>
+          <span class="task-name" title="${esc(t.source)}">${esc(t.file_name)}</span>
+          <span class="task-status st-${esc(t.status)}">${statusText(t.status)}</span>
+        </div>
+        <div class="bar-bg"><div class="${fillCls}" style="width:${pct}%"></div></div>
+        <div class="task-meta">
+          <span>${progText} · ${t.status === 'running' ? fmtBytes(t.speed_bps) + '/s · ' : ''}${esc(t.message || '')}</span>
+          <div class="actions">
+            ${t.status === 'running' ? `<button class="btn btn-ghost btn-sm" onclick="act(${t.id},'pause')">暂停</button>` : ''}
+            ${t.status === 'paused' || t.status === 'failed' ? `<button class="btn btn-ghost btn-sm" onclick="act(${t.id},'resume')">恢复</button>` : ''}
+            ${t.status === 'running' ? `<button class="btn btn-ghost btn-sm" onclick="act(${t.id},'cancel')">取消</button>` : ''}
+            <button class="btn btn-ghost btn-sm" onclick="act(${t.id},'delete')">移除</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function act(id, action) {
+    await api(`/api/tasks/${id}/${action}`, {});
+    refreshTasks();
+  }
+
+  $('addBtn').onclick = async () => {
+    const url = $('urlInput').value.trim();
+    if (!url) return showToast('请先输入下载地址或文件路径');
+    const res = await api('/api/tasks', { url });
+    if (res.ok === false) return showToast(res.error || '添加失败');
+    $('urlInput').value = '';
+    showToast('任务已添加');
+    refreshTasks();
+  };
+  $('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('addBtn').click(); });
+
+  $('batchBtn').onclick = () => $('batchDialog').showModal();
+  $('batchSubmit').onclick = async () => {
+    const urls = $('batchText').value.split('\n').map(s => s.trim()).filter(Boolean);
+    if (!urls.length) return showToast('请输入至少一行地址');
+    const res = await api('/api/tasks', { urls });
+    $('batchDialog').close();
+    $('batchText').value = '';
+    showToast(`已导入 ${(res.created || []).length} 个任务`);
+    refreshTasks();
+  };
+
+  $('settingsBtn').onclick = () => {
+    $('setDir').value = lastSettings.out_dir || '';
+    $('setConns').value = lastSettings.connections || 8;
+    $('setRateKb').value = Math.round((lastSettings.max_rate_bps || 0) / 1024);
+    $('settingsDialog').showModal();
+  };
+  $('settingsSave').onclick = async () => {
+    const res = await api('/api/settings', {
+      out_dir: $('setDir').value.trim(),
+      connections: Number($('setConns').value) || 8,
+      max_rate_bps: (Number($('setRateKb').value) || 0) * 1024
+    });
+    $('settingsDialog').close();
+    refreshStatus();
+    showToast('设置已保存');
+  };
+
+  document.querySelectorAll('#filterNav button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#filterNav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      refreshTasks();
+    };
+  });
+
+  refreshStatus();
+  refreshTasks();
+  setInterval(refreshTasks, 600);
+  setInterval(refreshStatus, 5000);
+</script>
+</body>
+</html>

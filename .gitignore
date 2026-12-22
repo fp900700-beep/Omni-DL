@@ -1,0 +1,7 @@
+/target/
+/downloads/
+*.omni.part
+*.omni.meta
+*.exe
+.DS_Store
+Thumbs.db

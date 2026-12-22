@@ -1,0 +1,21 @@
+[package]
+name = "omni-dl"
+version = "0.1.0"
+edition = "2021"
+description = "极简零依赖全协议 PC 下载工具（HTTP/HTTPS/FTP/FTPS/SFTP/BT/Magnet/Metalink/HLS）"
+license = "MIT"
+
+[[bin]]
+name = "omni-dl"
+path = "src/main.rs"
+
+[dependencies]
+# Zero external dependencies: compiles offline anywhere (Windows / Linux / macOS)
+# into a tiny standalone binary with pure Rust std.
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
